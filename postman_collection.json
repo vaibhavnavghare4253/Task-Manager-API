@@ -1,0 +1,208 @@
+{
+  "info": {
+    "name": "Task Manager API (Hardened)",
+    "_postman_id": "a7f2b4e1-9c3d-4a12-8e5b-1029384756ab",
+    "description": "Hardened Postman / Echo API collection covering CRUD, validation edge cases, NL parsing, subtasks, breakdown, idempotency, and filtering/pagination.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "taskId",
+      "value": "1"
+    },
+    {
+      "key": "subtaskId",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Task (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "create-task-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Pay rent\",\n  \"description\": \"Transfer monthly rent to landlord\",\n  \"priority\": \"high\",\n  \"due_date\": \"2026-12-01\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/"
+      }
+    },
+    {
+      "name": "2. Create Task - Idempotent Retry (201, no duplicate)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "create-task-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Pay rent\",\n  \"description\": \"Transfer monthly rent to landlord\",\n  \"priority\": \"high\",\n  \"due_date\": \"2026-12-01\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/"
+      }
+    },
+    {
+      "name": "3. Create Task - Idempotency Key Conflict (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "create-task-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Different task\",\n  \"description\": \"Different body with same key\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/"
+      }
+    },
+    {
+      "name": "4. Create Task - Empty Title & Impossible Date (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"\",\n  \"description\": \"Test invalid date\",\n  \"due_date\": \"2026-02-30\",\n  \"completed\": \"yes\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/"
+      }
+    },
+    {
+      "name": "5. List Tasks (Filtered, Searched, Ordered, Paginated)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/?completed=false&priority=high&search=rent&ordering=-created_at&page=1"
+      }
+    },
+    {
+      "name": "6. Retrieve Task (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/"
+      }
+    },
+    {
+      "name": "7. Retrieve Unknown Task (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/99999/"
+      }
+    },
+    {
+      "name": "8. Update Task (PATCH 200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"completed\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/"
+      }
+    },
+    {
+      "name": "9. Create Task from Text (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "nl-task-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Remind me to pay rent on the 1st of every month\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/from-text/"
+      }
+    },
+    {
+      "name": "10. Create Task from Empty Text (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"   \"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/from-text/"
+      }
+    },
+    {
+      "name": "11. Create Subtask (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Check bank balance\",\n  \"description\": \"Verify funds before transfer\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/subtasks/"
+      }
+    },
+    {
+      "name": "12. List Subtasks (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/subtasks/"
+      }
+    },
+    {
+      "name": "13. Subtask of a Subtask (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Nested subtask\",\n  \"description\": \"Should be rejected\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/{{subtaskId}}/subtasks/"
+      }
+    },
+    {
+      "name": "14. Breakdown Task (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "breakdown-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/breakdown/"
+      }
+    },
+    {
+      "name": "15. Filter by Priority Endpoint (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/priority/high/"
+      }
+    },
+    {
+      "name": "16. Filter by Invalid Priority Endpoint (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tasks/priority/urgent/"
+      }
+    },
+    {
+      "name": "17. Delete Task and Cascade Subtasks (204)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}/"
+      }
+    }
+  ]
+}
